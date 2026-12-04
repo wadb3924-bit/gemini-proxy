@@ -1,15 +1,18 @@
 export default async function handler(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);
   let targetPath = url.pathname.replace(/^\/api\/proxy/, '');
-  
-  // Подменяем имя модели на актуальную доступную модель 2026 года
-  targetPath = targetPath.replace('gemini-2.5-flash', 'gemini-3.5-flash-lite');
+  targetPath = targetPath.replace('gemini-2.5-flash', 'gemini-2.5-flash');
   
   const apiKey = url.searchParams.get('key');
-  // ВАЖНО: правильный поддомен API — generativelanguage.googleapis.com
-  const targetUrl = `https://generativelanguage.googleapis.com${targetPath}`;
+  const targetUrl = `https://googleapis.com${targetPath}`;
 
-  const bodyData = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
+  let bodyObj = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+  if (bodyObj && typeof bodyObj === 'object') {
+    bodyObj.generationConfig = {
+      thinkingConfig: { thinkingBudget: 0 },
+      maxOutputTokens: 100
+    };
+  }
 
   const response = await fetch(targetUrl, {
     method: req.method,
@@ -17,7 +20,7 @@ export default async function handler(req, res) {
       'Content-Type': 'application/json',
       'x-goog-api-key': apiKey || '',
     },
-    body: req.method !== 'GET' ? bodyData : undefined,
+    body: req.method !== 'GET' ? JSON.stringify(bodyObj) : undefined,
   });
 
   const data = await response.text();
