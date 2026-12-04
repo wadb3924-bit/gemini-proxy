@@ -2,12 +2,12 @@ export default async function handler(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);
   let targetPath = url.pathname.replace(/^\/api\/proxy/, '');
   
-  // Подменяем имя модели на актуальную рабочую модель Gemini
-  targetPath = targetPath.replace('gemini-3.5-flash', 'gemini-2.5-flash');
+  // Подменяем имя модели на актуальную доступную модель 2026 года
+  targetPath = targetPath.replace('gemini-2.5-flash', 'gemini-3.5-flash-lite');
   
-  // Передаем ключ через заголовок x-goog-api-key (требование для новых ключей AQ.)
   const apiKey = url.searchParams.get('key');
-  const targetUrl = `https://googleapis.com${targetPath}`;
+  // ВАЖНО: правильный поддомен API — generativelanguage.googleapis.com
+  const targetUrl = `https://generativelanguage.googleapis.com${targetPath}`;
 
   const bodyData = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
 
