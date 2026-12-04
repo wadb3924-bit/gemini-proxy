@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/v1beta/:path*",
-      "destination": "/api/proxy/v1beta/:path*"
+      "destination": "/api/proxy"
     }
   ]
 }
