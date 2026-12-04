@@ -2,16 +2,16 @@ export default async function handler(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);
   let targetPath = url.pathname.replace(/^\/api\/proxy/, '');
   
-  // Гарантированно ставим рабочую модель gemini-2.5-flash
-  targetPath = targetPath.replace(/gemini-[^:]+/, 'gemini-2.5-flash');
+  // Заменяем имя модели на актуальную gemini-4-hydrogen
+  targetPath = targetPath.replace('gemini-2.5-flash', 'gemini-4-hydrogen');
   
   const apiKey = url.searchParams.get('key');
-  const targetUrl = `https://googleapis.com${targetPath}`;
+  // ВАЖНО: поддомен generativelanguage.googleapis.com обязателен для работы API
+  const targetUrl = `https://generativelanguage.googleapis.com${targetPath}`;
 
   let bodyObj = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
   if (bodyObj && typeof bodyObj === 'object') {
     bodyObj.generationConfig = {
-      thinkingConfig: { thinkingBudget: 0 },
       maxOutputTokens: 100
     };
   }
