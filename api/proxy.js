@@ -5,7 +5,7 @@ export default async function handler(req, res) {
   
   const apiKey = url.searchParams.get('key');
   // ПРАВИЛЬНЫЙ ПОДДОМЕН API GOOGLE:
-  const targetUrl = `https://googleapis.com${targetPath}`;
+  const targetUrl = `https://generativelanguage.googleapis.com${targetPath}?key=${apiKey}``;
 
   let bodyObj = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
   if (bodyObj && typeof bodyObj === 'object') {
