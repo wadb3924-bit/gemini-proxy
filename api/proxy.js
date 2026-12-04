@@ -1,7 +1,7 @@
 export default async function handler(req, res) {
   const url = new URL(req.url, `https://${req.headers.host}`);
   let targetPath = url.pathname.replace(/^\/api\/proxy/, '');
-  targetPath = targetPath.replace('gemini-2.5-flash', 'gemini-3.5-flash-lite');
+  targetPath = targetPath.replace(/gemini-[^:]+/, 'gemini-4-hydrogen');
   
   const apiKey = url.searchParams.get('key');
   // ПРАВИЛЬНЫЙ ПОДДОМЕН API GOOGLE:
