@@ -1,6 +1,10 @@
-export default async function handler(req, res) {
+export const config = {
+  runtime: 'edge'
+};
+
+export default async function handler(req) {
   try {
-    const url = new URL(req.url, `https://${req.headers.host}`);
+    const url = new URL(req.url);
     const apiKey = url.searchParams.get('key');
     const rewrittenPath = url.searchParams.get('path');
 
@@ -20,19 +24,29 @@ export default async function handler(req, res) {
       targetUrl.searchParams.set('key', apiKey);
     }
 
-    let bodyObj = req.body;
-    if (typeof req.body === 'string' && req.body.length > 0) {
-      try {
-        bodyObj = JSON.parse(req.body);
-      } catch (e) {
-        return res.status(400).json({ error: 'Invalid JSON body' });
+    let bodyObj = null;
+    if (req.method !== 'GET') {
+      const rawBody = await req.text();
+      if (rawBody && rawBody.length > 0) {
+        try {
+          bodyObj = JSON.parse(rawBody);
+        } catch (e) {
+          return new Response(JSON.stringify({ error: 'Invalid JSON body' }), {
+            status: 400,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
       }
     }
 
     if (bodyObj && typeof bodyObj === 'object') {
       bodyObj.generationConfig = {
         ...bodyObj.generationConfig,
-        maxOutputTokens: 250
+        maxOutputTokens: 150,
+        // Отключаем длительные размышления, чтобы ответ приходил за 1.5 - 2 секунды
+        thinkingConfig: {
+          thinkingBudget: 0
+        }
       };
     }
 
@@ -42,14 +56,42 @@ export default async function handler(req, res) {
         'Content-Type': 'application/json',
         ...(apiKey ? { 'x-goog-api-key': apiKey } : {})
       },
-      body: req.method !== 'GET' && bodyObj ? JSON.stringify(bodyObj) : undefined,
-      signal: AbortSignal.timeout(9500)
+      body: bodyObj ? JSON.stringify(bodyObj) : undefined,
+      signal: AbortSignal.timeout(24000)
     });
 
     const data = await response.text();
-    res.setHeader('Content-Type', 'application/json');
-    return res.status(response.status).send(data);
+
+    // Если вдруг конкретная модель не поддерживает поле thinkingConfig, повторим запрос без него
+    if (response.status === 400 && data.includes('thinkingConfig') && bodyObj?.generationConfig) {
+      delete bodyObj.generationConfig.thinkingConfig;
+      const retryResp = await fetch(targetUrl.toString(), {
+        method: req.method,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(apiKey ? { 'x-goog-api-key': apiKey } : {})
+        },
+        body: JSON.stringify(bodyObj),
+        signal: AbortSignal.timeout(24000)
+      });
+      const retryData = await retryResp.text();
+      return new Response(retryData, {
+        status: retryResp.status,
+        headers: { 'Content-Type': 'application/json' }
+      });
+    }
+
+    return new Response(data, {
+      status: response.status,
+      headers: { 'Content-Type': 'application/json' }
+    });
   } catch (err) {
-    return res.status(502).json({ error: 'Proxy fetch failed', details: err.message });
+    return new Response(
+      JSON.stringify({ error: 'Proxy fetch failed', details: err.message }),
+      {
+        status: 502,
+        headers: { 'Content-Type': 'application/json' }
+      }
+    );
   }
 }
