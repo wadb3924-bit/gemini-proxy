@@ -2,11 +2,9 @@ export default async function handler(req, res) {
   try {
     const url = new URL(req.url, `https://${req.headers.host}`);
     const apiKey = url.searchParams.get('key');
-
-    // Получаем путь из query-параметра path (или из оригинального url.pathname)
     const rewrittenPath = url.searchParams.get('path');
-    let targetPath = '';
 
+    let targetPath = '';
     if (rewrittenPath) {
       targetPath = `/v1beta/${rewrittenPath}`;
     } else {
@@ -14,10 +12,9 @@ export default async function handler(req, res) {
     }
 
     if (!targetPath.startsWith('/v1beta')) {
-      targetPath = '/v1beta/models/gemini-2.5-flash:generateContent';
+      targetPath = '/v1beta/models/gemini-3.5-flash-lite:generateContent';
     }
 
-    // Обязательно используем generativelanguage.googleapis.com
     const targetUrl = new URL(`https://generativelanguage.googleapis.com${targetPath}`);
     if (apiKey) {
       targetUrl.searchParams.set('key', apiKey);
@@ -35,9 +32,7 @@ export default async function handler(req, res) {
     if (bodyObj && typeof bodyObj === 'object') {
       bodyObj.generationConfig = {
         ...bodyObj.generationConfig,
-        maxOutputTokens: 300,
-        // Отключаем бюджет на размышления, чтобы все токены шли в быстрый ответ
-        thinkingConfig: { thinkingBudget: 0 }
+        maxOutputTokens: 250
       };
     }
 
